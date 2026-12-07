@@ -26,3 +26,9 @@ replay_pid*
 # Eclipse workspace
 .metadata/
 RemoteSystemsTempFiles/
+
+target/
+.classpath
+.project
+.settings/
+.metadata/
