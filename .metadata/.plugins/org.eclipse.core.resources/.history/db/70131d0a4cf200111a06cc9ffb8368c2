@@ -1,0 +1,5 @@
+package com.logpulse.ingestion.service;
+
+public class LogProdu {
+
+}

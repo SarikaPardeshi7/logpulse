@@ -1,0 +1,5 @@
+package com.logpulse.ingestion.model;
+
+public record LogRequest() {
+
+}
