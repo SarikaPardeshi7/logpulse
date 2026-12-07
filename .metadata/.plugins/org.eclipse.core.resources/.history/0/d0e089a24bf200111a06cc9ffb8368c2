@@ -1,5 +1,0 @@
-package com.logpulse.ingestion.model;
-
-public class LogEvent {
-
-}
