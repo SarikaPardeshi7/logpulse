@@ -1,2 +1,86 @@
-# logpulse
-Building Spring Boot microservices that ingest application logs through Kafka, detect error spikes and anomalies with configurable rules, and trigger alerts, with a live React.js dashboard; containerized with Docker, AWS deployment planned.
+# LogPulse
+
+Real-time log monitoring and alerting platform built with Java, Spring Boot, Apache Kafka and MySQL.
+
+> **Status: in progress.** Log ingestion, processing, alert rules and alerting are working. Reliability features, the React.js dashboard, tests and AWS deployment are on the roadmap below.
+
+## What it does
+Applications send their logs to LogPulse. The platform stores them, counts errors per service in a sliding time window, checks configurable alert rules, and raises one clear alert when something looks wrong, instead of hundreds.
+
+## Architecture
+demo-app (fake logs)
+   |  HTTP POST /api/v1/logs
+   v
+ingestion-service --> Kafka topic: logs.raw --> processor-service --> MySQL (logs, rules)
+                                                      |
+                                                      v
+                                              Kafka topic: alerts
+                                                      |
+                                                      v
+                                               alert-service --> MySQL (alerts) + notifications
+
+## Services
+| Service | Port | Responsibility |
+|---|---|---|
+| ingestion-service | 8081 | Validates log batches, adds a unique event ID, publishes to Kafka |
+| demo-app | 8082 | Generates a steady stream of fake logs and simulates outages |
+| processor-service | 8083 | Consumes logs, stores them without duplicates, counts errors per window, evaluates rules, manages rules via REST |
+| alert-service | 8084 | Consumes alerts, applies a cooldown, stores them, sends notifications, exposes alerts via REST |
+
+Infrastructure (Docker Compose): Kafka on port 9092 and MySQL on port 3307.
+
+## Tech stack
+Java, Spring Boot, Spring Kafka, Spring Data JPA, Hibernate, Apache Kafka, MySQL, Docker Compose, Maven.
+
+## Implemented features
+- REST API to ingest log batches with input validation
+- Kafka topics with 3 partitions, keyed by service name so each service's logs stay in order
+- At-least-once processing: offsets are committed only after the database write succeeds
+- Idempotent storage: a unique event ID prevents duplicate log records
+- Sliding-window error counting per service
+- Configurable alert rules (threshold and spike detection) managed through a REST API
+- Alert cooldown, so one outage creates one alert per rule instead of many
+- Pluggable notifications (console output, optional Slack webhook)
+- Outage simulator for demos
+
+## Roadmap
+- [x] Phase 1: ingestion service
+- [x] Phase 2: demo log generator
+- [x] Phase 3: processor with idempotent storage and sliding window
+- [x] Phase 4: alert rules, alert service and cooldown
+- [ ] Phase 5: retries with backoff and a dead-letter topic
+- [ ] Phase 6: JWT login and API keys
+- [ ] Phase 7: React.js dashboard with live updates
+- [ ] Phase 8: unit and integration tests (Testcontainers), CI
+- [ ] Phase 9: load test with measured results
+- [ ] Phase 10: Dockerized services and AWS deployment
+
+## Run locally
+
+**Requirements:** Java 17 or newer, Docker Desktop.
+1. Start Kafka and MySQL:
+   docker compose up -d
+  
+2. In four separate terminals, start each service in this order from the repo folder:
+   cd ingestion-service
+   .\mvnw spring-boot:run
+   Then the same for `processor-service`, `alert-service` and finally `demo-app`.
+
+On Mac or Linux, use `./mvnw` instead of `.\mvnw`.
+
+## Try it
+Start a 45-second fake outage on one service:
+Invoke-RestMethod -Uri "http://localhost:8082/demo/outage?service=payment-service&seconds=45" -Method Post
+
+See the alerts that were raised:
+Invoke-RestMethod http://localhost:8084/api/v1/alerts
+Invoke-RestMethod http://localhost:8084/api/v1/alerts/stats
+
+List or create alert rules:
+Invoke-RestMethod http://localhost:8083/api/v1/rules
+
+## Design decisions
+- **Partition key = service name.** Logs from one service always land in the same partition, which preserves their order.
+- **Manual offset commits.** A message is acknowledged only after it is saved, so a crash never loses data. Duplicates are possible, so storage is idempotent.
+- **Cooldown stored in the database.** It survives restarts and prevents alert floods during an outage.
+- **Notifier interface.** New channels (email, SMS) can be added without changing the alert logic.
