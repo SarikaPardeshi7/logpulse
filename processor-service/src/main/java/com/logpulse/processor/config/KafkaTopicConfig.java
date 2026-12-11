@@ -13,4 +13,9 @@ public class KafkaTopicConfig {
     public NewTopic alertsTopic(@Value("${app.kafka.topic.alerts}") String name) {
         return TopicBuilder.name(name).partitions(3).replicas(1).build();
     }
+
+    @Bean
+    public NewTopic logsDlqTopic(@Value("${app.kafka.topic.dlq}") String name) {
+        return TopicBuilder.name(name).partitions(3).replicas(1).build();
+    }
 }
