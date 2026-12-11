@@ -42,13 +42,17 @@ Java, Spring Boot, Spring Kafka, Spring Data JPA, Hibernate, Apache Kafka, MySQL
 - Alert cooldown, so one outage creates one alert per rule instead of many
 - Pluggable notifications (console output, optional Slack webhook)
 - Outage simulator for demos
+- Retries with exponential backoff (1s, 2s, 4s) for temporary failures
+- Dead-letter topics (logs.dlq, alerts.dlq) so one bad message never blocks the stream
+- Unreadable messages skip retries and go straight to the DLQ
+- Graceful shutdown for all services
 
 ## Roadmap
 - [x] Phase 1: ingestion service
 - [x] Phase 2: demo log generator
 - [x] Phase 3: processor with idempotent storage and sliding window
 - [x] Phase 4: alert rules, alert service and cooldown
-- [ ] Phase 5: retries with backoff and a dead-letter topic
+- [x] Phase 5: retries with backoff and a dead-letter topic
 - [ ] Phase 6: JWT login and API keys
 - [ ] Phase 7: React.js dashboard with live updates
 - [ ] Phase 8: unit and integration tests (Testcontainers), CI
