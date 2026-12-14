@@ -83,8 +83,6 @@ Invoke-RestMethod http://localhost:8084/api/v1/alerts/stats
 
 ## Note
 Local development uses default credentials (admin/admin123, viewer/viewer123). Real credentials are set through environment variables.
-List or create alert rules:
-Invoke-RestMethod http://localhost:8083/api/v1/rules
 
 ## Design decisions
 - **Partition key = service name.** Logs from one service always land in the same partition, which preserves their order.
