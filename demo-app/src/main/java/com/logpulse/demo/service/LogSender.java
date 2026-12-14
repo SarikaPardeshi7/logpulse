@@ -20,13 +20,16 @@ public class LogSender {
     private final LogGenerator generator;
     private final RestClient restClient;
     private final String url;
+    private final String apiKey;
     private final AtomicLong batchCount = new AtomicLong();
 
     public LogSender(LogGenerator generator,
-                     @Value("${demo.ingestion-url}") String url) {
+                     @Value("${demo.ingestion-url}") String url,
+                     @Value("${demo.api-key}") String apiKey) {
         this.generator = generator;
         this.restClient = RestClient.create();
         this.url = url;
+        this.apiKey = apiKey;
     }
 
     @Scheduled(fixedRate = 1000)
@@ -35,6 +38,7 @@ public class LogSender {
         try {
             restClient.post()
                     .uri(url)
+                    .header("X-API-Key", apiKey)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(new LogBatch(batch))
                     .retrieve()
