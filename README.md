@@ -55,13 +55,12 @@ Java, Spring Boot, Spring Kafka, Spring Data JPA, Hibernate, Apache Kafka, MySQL
 - [x] Phase 4: alert rules, alert service and cooldown
 - [x] Phase 5: retries with backoff and a dead-letter topic
 - [x] Phase 6: JWT login and API keys
-- [ ] Phase 7: React.js dashboard with live updates
+- [x] Phase 7: React.js dashboard with live updates
 - [ ] Phase 8: unit and integration tests (Testcontainers), CI
 - [ ] Phase 9: load test with measured results
 - [ ] Phase 10: Dockerized services and AWS deployment
 
 ## Run locally
-
 **Requirements:** Java 17 or newer, Docker Desktop.
 1. Start Kafka and MySQL:
    docker compose up -d
@@ -70,8 +69,10 @@ Java, Spring Boot, Spring Kafka, Spring Data JPA, Hibernate, Apache Kafka, MySQL
    cd ingestion-service
    .\mvnw spring-boot:run
    Then the same for `processor-service`, `alert-service` and finally `demo-app`.
+   On Mac or Linux, use `./mvnw` instead of `.\mvnw`.
 
-On Mac or Linux, use `./mvnw` instead of `.\mvnw`.
+3. Run React.js app:
+   cd dashboard, npm install, npm run dev
 
 ## Try it
 Start a 45-second fake outage on one service:
