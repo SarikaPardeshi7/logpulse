@@ -5,7 +5,9 @@ import com.logpulse.alert.repository.AlertRepository;
 import com.logpulse.alert.service.AlertService;
 import java.util.List;
 import java.util.Map;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -18,6 +20,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/alerts")
 public class AlertController {
 
+    public record AlertPage(List<AlertRecord> content, int page, int size,
+                            long totalElements, int totalPages) {
+    }
+
     private final AlertRepository repository;
     private final AlertService alertService;
 
@@ -27,13 +33,27 @@ public class AlertController {
     }
 
     @GetMapping
-    public List<AlertRecord> list(@RequestParam(name = "status", required = false) String status,
-                                  @RequestParam(name = "size", defaultValue = "50") int size) {
-        PageRequest page = PageRequest.of(0, Math.max(1, Math.min(size, 200)));
-        if (status == null || status.isBlank()) {
-            return repository.findAllByOrderByFiredAtDesc(page);
-        }
-        return repository.findByStatusOrderByFiredAtDesc(status.toUpperCase(), page);
+    public AlertPage list(@RequestParam(name = "status", required = false) String status,
+                          @RequestParam(name = "severity", required = false) String severity,
+                          @RequestParam(name = "service", required = false) String service,
+                          @RequestParam(name = "page", defaultValue = "0") int page,
+                          @RequestParam(name = "size", defaultValue = "20") int size) {
+
+        PageRequest request = PageRequest.of(
+                Math.max(0, page),
+                Math.max(1, Math.min(size, 100)),
+                Sort.by(Sort.Direction.DESC, "firedAt"));
+
+        Page<AlertRecord> result = repository.search(
+                normalize(status, true), normalize(severity, true), normalize(service, false), request);
+
+        return new AlertPage(result.getContent(), result.getNumber(), result.getSize(),
+                result.getTotalElements(), result.getTotalPages());
+    }
+
+    @GetMapping("/services")
+    public List<String> services() {
+        return repository.findDistinctServices();
     }
 
     @PatchMapping("/{id}/ack")
@@ -52,5 +72,13 @@ public class AlertController {
                 "totalAlerts", repository.count(),
                 "openAlerts", repository.countByStatus("OPEN"),
                 "suppressedDuplicates", alertService.suppressedCount());
+    }
+
+    /** Empty or "ALL" means "no filter". */
+    private String normalize(String value, boolean upperCase) {
+        if (value == null || value.isBlank() || "ALL".equalsIgnoreCase(value)) {
+            return null;
+        }
+        return upperCase ? value.trim().toUpperCase() : value.trim();
     }
 }
