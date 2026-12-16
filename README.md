@@ -8,7 +8,7 @@ Real-time log monitoring and alerting platform built with Java, Spring Boot, Apa
 **Demo**
 https://github.com/user-attachments/assets/bb771eee-ea8d-4ffa-8914-9c08a151fbaf
 
-> **Status: in progress.** Log ingestion, processing, alert rules and alerting are working. Reliability features, the React.js dashboard, tests and AWS deployment are on the roadmap below.
+> **Status: in progress.** AWS deployment are on the roadmap below.
 
 ## What it does
 Applications send their logs to LogPulse. The platform stores them, counts errors per service in a sliding time window, checks configurable alert rules, and raises one clear alert when something looks wrong, instead of hundreds.
