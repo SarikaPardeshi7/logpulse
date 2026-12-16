@@ -1,8 +1,12 @@
+
 # LogPulse
 
 ![CI](https://github.com/SarikaPardeshi7/logpulse/actions/workflows/ci.yml/badge.svg)
 
 Real-time log monitoring and alerting platform built with Java, Spring Boot, Apache Kafka and MySQL.
+
+**Demo**
+https://github.com/user-attachments/assets/bb771eee-ea8d-4ffa-8914-9c08a151fbaf
 
 > **Status: in progress.** Log ingestion, processing, alert rules and alerting are working. Reliability features, the React.js dashboard, tests and AWS deployment are on the roadmap below.
 
