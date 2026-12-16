@@ -3,6 +3,7 @@ package com.logpulse.alert.service;
 import com.logpulse.alert.model.AlertEvent;
 import com.logpulse.alert.model.AlertRecord;
 import com.logpulse.alert.repository.AlertRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -21,14 +22,22 @@ public class AlertService {
 
     private final AlertRepository repository;
     private final List<Notifier> notifiers;
+    private final MeterRegistry registry;
     private final AtomicLong suppressed = new AtomicLong();
 
-    public AlertService(AlertRepository repository, List<Notifier> notifiers) {
+    public AlertService(AlertRepository repository, List<Notifier> notifiers, MeterRegistry registry) {
         this.repository = repository;
         this.notifiers = notifiers;
+        this.registry = registry;
     }
 
     public Result handle(AlertEvent event) {
+        Result result = decide(event);
+        registry.counter("logpulse.alerts.handled", "result", result.name().toLowerCase()).increment();
+        return result;
+    }
+
+    private Result decide(AlertEvent event) {
         // 1. Same alert event delivered twice by Kafka? Ignore it (idempotency).
         if (repository.existsByAlertId(event.alertId())) {
             return Result.DUPLICATE;
