@@ -3,7 +3,7 @@
 
 ![CI](https://github.com/SarikaPardeshi7/logpulse/actions/workflows/ci.yml/badge.svg)
 
-Real-time log monitoring and alerting platform built with Java, Spring Boot, Apache Kafka and MySQL.
+Real-time log monitoring and alerting platform built with Java, Spring Boot, Apache Kafka, React.js, Docker and MySQL.
 
 **Demo**
 https://github.com/user-attachments/assets/bb771eee-ea8d-4ffa-8914-9c08a151fbaf
