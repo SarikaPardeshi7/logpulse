@@ -1,5 +1,7 @@
 # LogPulse
 
+![CI](https://github.com/SarikaPardeshi7/logpulse/actions/workflows/ci.yml/badge.svg)
+
 Real-time log monitoring and alerting platform built with Java, Spring Boot, Apache Kafka and MySQL.
 
 > **Status: in progress.** Log ingestion, processing, alert rules and alerting are working. Reliability features, the React.js dashboard, tests and AWS deployment are on the roadmap below.
@@ -47,6 +49,7 @@ Java, Spring Boot, Spring Kafka, Spring Data JPA, Hibernate, Apache Kafka, MySQL
 - Unreadable messages skip retries and go straight to the DLQ
 - Graceful shutdown for all services
 - JWT login with VIEWER and ADMIN roles, and an API key for log ingestion
+- Unit tests (JUnit 5, Mockito), integration tests with real Kafka and MySQL (Testcontainers), Prometheus metrics, JaCoCo coverage, GitHub Actions CI
 
 ## Roadmap
 - [x] Phase 1: ingestion service
@@ -56,7 +59,7 @@ Java, Spring Boot, Spring Kafka, Spring Data JPA, Hibernate, Apache Kafka, MySQL
 - [x] Phase 5: retries with backoff and a dead-letter topic
 - [x] Phase 6: JWT login and API keys
 - [x] Phase 7: React.js dashboard with live updates
-- [ ] Phase 8: unit and integration tests (Testcontainers), CI
+- [x] Phase 8: unit and integration tests (Testcontainers), CI
 - [ ] Phase 9: load test with measured results
 - [ ] Phase 10: Dockerized services and AWS deployment
 
@@ -81,6 +84,9 @@ Invoke-RestMethod -Uri "http://localhost:8082/demo/outage?service=payment-servic
 See the alerts that were raised:
 Invoke-RestMethod http://localhost:8084/api/v1/alerts
 Invoke-RestMethod http://localhost:8084/api/v1/alerts/stats
+
+## Run tests
+.\mvnw verify in each service folder (Docker must be running).
 
 ## Note
 Local development uses default credentials (admin/admin123, viewer/viewer123). Real credentials are set through environment variables.
