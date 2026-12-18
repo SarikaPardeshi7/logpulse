@@ -98,8 +98,8 @@ Local development uses default credentials (admin/admin123, viewer/viewer123). R
 ## Design decisions
 - **Partition key = service name.** Logs from one service always land in the same partition, which preserves their order.
 - **Manual offset commits.** A message is acknowledged only after it is saved, so a crash never loses data. Duplicates are possible, so storage is idempotent.
-
-## Performance
-Measured on a laptop: AMD Ryzen 5 5500U with Radeon Graphics, 6 cores, 7 GB RAM, Docker limited to 3.5 GB, Java 21.0.13.1, Everything (Kafka, MySQL and all services) ran on the same machine.
 - **Cooldown stored in the database.** It survives restarts and prevents alert floods during an outage.
 - **Notifier interface.** New channels (email, SMS) can be added without changing the alert logic.
+
+  ## Performance
+Measured on a laptop: AMD Ryzen 5 5500U with Radeon Graphics, 6 cores, 7 GB RAM, Docker limited to 3.5 GB, Java 21.0.13.1, Everything (Kafka, MySQL and all services) ran on the same machine.
