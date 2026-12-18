@@ -101,5 +101,5 @@ Local development uses default credentials (admin/admin123, viewer/viewer123). R
 - **Cooldown stored in the database.** It survives restarts and prevents alert floods during an outage.
 - **Notifier interface.** New channels (email, SMS) can be added without changing the alert logic.
 
-  ## Performance
+## Performance
 Measured on a laptop: AMD Ryzen 5 5500U with Radeon Graphics, 6 cores, 7 GB RAM, Docker limited to 3.5 GB, Java 21.0.13.1, Everything (Kafka, MySQL and all services) ran on the same machine.
