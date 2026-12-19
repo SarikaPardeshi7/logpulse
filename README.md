@@ -64,7 +64,7 @@ Java, Spring Boot, Spring Kafka, Spring Data JPA, Hibernate, Apache Kafka, MySQL
 - [x] Phase 6: JWT login and API keys
 - [x] Phase 7: React.js dashboard with live updates
 - [x] Phase 8: unit and integration tests (Testcontainers), CI
-- [ ] Phase 9: load test with measured results
+- [x] Phase 9: load test with measured results
 - [ ] Phase 10: Dockerized services and AWS deployment
 
 ## Run locally
@@ -103,3 +103,14 @@ Local development uses default credentials (admin/admin123, viewer/viewer123). R
 
 ## Performance
 Measured on a laptop: AMD Ryzen 5 5500U with Radeon Graphics, 6 cores, 7 GB RAM, Docker limited to 3.5 GB, Java 21.0.13.1, Everything (Kafka, MySQL and all services) ran on the same machine.
+
+| Test | Result |
+|---|---|
+| Ingestion at 1,000 logs/s | p95 latency 120 ms, 0% errors |
+| Processor drain, 1 consumer | 350 logs/s |
+| Processor drain, 3 consumers | 600 logs/s |
+| Log-to-alert latency, 5 s rule interval | median 3.4 s, p95 5.6 s |
+| Log-to-alert latency, 1 s rule interval | median 1.6 s, p95 2.4 s |
+| Correctness under load | 20,000 logs sent, 20,000 stored, 0 duplicates |
+
+Tests: k6 scripts in `load-test/`.
