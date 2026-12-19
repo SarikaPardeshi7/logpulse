@@ -26,7 +26,7 @@ public class RuleEvaluator {
         this.publisher = publisher;
     }
 
-    @Scheduled(fixedDelay = 5000)
+    @Scheduled(fixedDelayString = "${app.rules.evaluation-interval-ms:5000}")
     public void evaluate() {
         for (Rule rule : ruleRepository.findByEnabledTrue()) {
             Map<String, Integer> errorsByService = counter.countAll(rule.getWindowSeconds());
