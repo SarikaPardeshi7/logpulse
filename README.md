@@ -80,17 +80,27 @@ cd processor-service
 ./mvnw verify
 ```
 
-Unit tests (JUnit, Mockito) cover the sliding window, rule engine, idempotent storage and alert cooldown. Integration tests use Testcontainers with a real Kafka and MySQL (Docker must be running). Coverage reports are in `target/site/jacoco`. [Add your real test count and coverage percentage.]
+Unit tests (JUnit, Mockito) cover the sliding window, rule engine, idempotent storage and alert cooldown. Integration tests use Testcontainers with a real Kafka and MySQL (Docker must be running). Coverage reports are in `target/site/jacoco`.
 
 ## Deployment
 
-Deployed on an AWS EC2 instance with Docker Compose. nginx serves the React app and forwards `/alert-api` and `/processor-api` to the services, so only one port is exposed. Secrets come from a `.env` file that is not committed. [Live demo available on request.]
+Deployed on an AWS EC2 instance with Docker Compose. nginx serves the React app and forwards `/alert-api` and `/processor-api` to the services, so only one port is exposed. Secrets come from a `.env` file that is not committed.
 
 ![Running on AWS](docs/aws.png)
 
 ## Performance
+Measured on a laptop: AMD Ryzen 5 5500U with Radeon Graphics, 6 cores, 7 GB RAM, Docker limited to 3.5 GB, Java 21.0.13.1, Everything (Kafka, MySQL and all services) ran on the same machine.
 
-[Only add this section if you measured it. Use the table and machine description from Phase 9.]
+| Test | Result |
+|---|---|
+| Ingestion at 1,000 logs/s | p95 latency 120 ms, 0% errors |
+| Processor drain, 1 consumer | 350 logs/s |
+| Processor drain, 3 consumers | 600 logs/s |
+| Log-to-alert latency, 5 s rule interval | median 3.4 s, p95 5.6 s |
+| Log-to-alert latency, 1 s rule interval | median 1.6 s, p95 2.4 s |
+| Correctness under load | 20,000 logs sent, 20,000 stored, 0 duplicates |
+
+Tests: k6 scripts in `load-test/`.
 
 ## Design decisions
 
