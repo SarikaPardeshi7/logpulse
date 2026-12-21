@@ -1,116 +1,101 @@
-
 # LogPulse
 
 ![CI](https://github.com/SarikaPardeshi7/logpulse/actions/workflows/ci.yml/badge.svg)
 
-Real-time log monitoring and alerting platform built with Java, Spring Boot, Apache Kafka, React.js, Docker and MySQL.
+Real-time log monitoring and alerting platform built with Java, Spring Boot, Apache Kafka, MySQL, React and Docker. Applications send logs, LogPulse analyzes them in real time, and raises **one clear alert** when something goes wrong.
 
 **Demo**
 https://github.com/user-attachments/assets/bb771eee-ea8d-4ffa-8914-9c08a151fbaf
 
-> **Status: in progress.** AWS deployment are on the roadmap below.
+![Dashboard during an outage](docs/overview.png)
 
 ## What it does
-Applications send their logs to LogPulse. The platform stores them, counts errors per service in a sliding time window, checks configurable alert rules, and raises one clear alert when something looks wrong, instead of hundreds.
+
+- Collects logs through a REST API and streams them through Kafka.
+- Stores every log once, even if Kafka delivers it twice.
+- Counts errors per service in a sliding time window.
+- Checks configurable alert rules (threshold and spike) and sends one alert per outage, using a cooldown.
+- Shows everything on a React dashboard with login, live charts, alerts and rule management.
 
 ## Architecture
+
+```
 demo-app (fake logs)
-   |  HTTP POST /api/v1/logs
+   |  HTTP POST /api/v1/logs  (API key)
    v
-ingestion-service --> Kafka topic: logs.raw --> processor-service --> MySQL (logs, rules)
-                                                      |
-                                                      v
-                                              Kafka topic: alerts
-                                                      |
-                                                      v
-                                               alert-service --> MySQL (alerts) + notifications
+ingestion-service --> Kafka: logs.raw --> processor-service --> MySQL (logs, rules)
+                                               |      \--> Kafka: logs.dlq (failed messages)
+                                               v
+                                        Kafka: alerts --> alert-service --> MySQL (alerts) + notifications
+                                                                  ^
+Browser --> nginx (dashboard, only public port) -----------------+
+                 \--> processor-service (rules, stats)
+```
 
-## Services
-| Service | Port | Responsibility |
-|---|---|---|
-| ingestion-service | 8081 | Validates log batches, adds a unique event ID, publishes to Kafka |
-| demo-app | 8082 | Generates a steady stream of fake logs and simulates outages |
-| processor-service | 8083 | Consumes logs, stores them without duplicates, counts errors per window, evaluates rules, manages rules via REST |
-| alert-service | 8084 | Consumes alerts, applies a cooldown, stores them, sends notifications, exposes alerts via REST |
+| Service | Responsibility |
+|---|---|
+| ingestion-service | Validates log batches, adds a unique event ID, publishes to Kafka |
+| processor-service | Consumes logs, stores them without duplicates, counts errors per window, evaluates rules, manages rules |
+| alert-service | Consumes alerts, applies a cooldown, stores them, notifies, handles login (JWT) |
+| demo-app | Generates a steady stream of fake logs and simulates outages |
+| dashboard | React app served by nginx, which is also the only public entry point |
 
-Infrastructure (Docker Compose): Kafka on port 9092 and MySQL on port 3307.
+## Reliability and security
+
+- **At-least-once processing with idempotent storage:** offsets are committed only after the database write, and a unique event ID prevents duplicates.
+- **Retries with backoff and dead-letter topics:** temporary failures are retried (1s, 2s, 4s), and unreadable messages go straight to `logs.dlq` without blocking the stream.
+- **Alert cooldown stored in the database**, so it survives restarts.
+- **JWT login with ADMIN and VIEWER roles**, and an API key for log ingestion.
+- **Only the dashboard port is public.** Kafka, MySQL and the services are reachable only inside the Docker network or from localhost.
 
 ## Tech stack
-Java, Spring Boot, Spring Kafka, Spring Data JPA, Hibernate, Apache Kafka, MySQL, Docker Compose, Maven.
 
-## Implemented features
-- REST API to ingest log batches with input validation
-- Kafka topics with 3 partitions, keyed by service name so each service's logs stay in order
-- At-least-once processing: offsets are committed only after the database write succeeds
-- Idempotent storage: a unique event ID prevents duplicate log records
-- Sliding-window error counting per service
-- Configurable alert rules (threshold and spike detection) managed through a REST API
-- Alert cooldown, so one outage creates one alert per rule instead of many
-- Pluggable notifications (console output, optional Slack webhook)
-- Outage simulator for demos
-- Retries with exponential backoff (1s, 2s, 4s) for temporary failures
-- Dead-letter topics (logs.dlq, alerts.dlq) so one bad message never blocks the stream
-- Unreadable messages skip retries and go straight to the DLQ
-- Graceful shutdown for all services
-- JWT login with VIEWER and ADMIN roles, and an API key for log ingestion
-- Unit tests (JUnit 5, Mockito), integration tests with real Kafka and MySQL (Testcontainers), Prometheus metrics, JaCoCo coverage, GitHub Actions CI
+Java 17+, Spring Boot, Spring Kafka, Spring Data JPA, Spring Security (JWT), Apache Kafka, MySQL, React, Recharts, nginx, Docker Compose, JUnit 5, Mockito, Testcontainers, JaCoCo, GitHub Actions, AWS EC2.
 
-## Roadmap
-- [x] Phase 1: ingestion service
-- [x] Phase 2: demo log generator
-- [x] Phase 3: processor with idempotent storage and sliding window
-- [x] Phase 4: alert rules, alert service and cooldown
-- [x] Phase 5: retries with backoff and a dead-letter topic
-- [x] Phase 6: JWT login and API keys
-- [x] Phase 7: React.js dashboard with live updates
-- [x] Phase 8: unit and integration tests (Testcontainers), CI
-- [x] Phase 9: load test with measured results
-- [ ] Phase 10: Dockerized services and AWS deployment
+## Run it
 
-## Run locally
-**Requirements:** Java 17 or newer, Docker Desktop.
-1. Start Kafka and MySQL:
-   docker compose up -d
-  
-2. In four separate terminals, start each service in this order from the repo folder:
-   cd ingestion-service
-   .\mvnw spring-boot:run
-   Then the same for `processor-service`, `alert-service` and finally `demo-app`.
-   On Mac or Linux, use `./mvnw` instead of `.\mvnw`.
+**Requirements:** Docker Desktop.
 
-3. Run React.js app:
-   cd dashboard, npm install, npm run dev
+```
+git clone https://github.com/SarikaPardeshi7/logpulse.git
+cd logpulse
+cp .env.example .env        # then set your own values in .env
+docker compose --profile app up -d --build
+```
 
-## Try it
-Start a 45-second fake outage on one service:
-Invoke-RestMethod -Uri "http://localhost:8082/demo/outage?service=payment-service&seconds=45" -Method Post
+Open **http://localhost:8080** and log in with the admin password from your `.env`.
 
-See the alerts that were raised:
-Invoke-RestMethod http://localhost:8084/api/v1/alerts
-Invoke-RestMethod http://localhost:8084/api/v1/alerts/stats
+Start a fake outage:
 
-## Run tests
-.\mvnw verify in each service folder (Docker must be running).
+```
+curl -X POST "http://localhost:8082/demo/outage?service=payment-service&seconds=60"
+```
 
-## Note
-Local development uses default credentials (admin/admin123, viewer/viewer123). Real credentials are set through environment variables.
+The chart line for `payment-service` rises, and alerts appear on the Alerts page.
 
-## Design decisions
-- **Partition key = service name.** Logs from one service always land in the same partition, which preserves their order.
-- **Manual offset commits.** A message is acknowledged only after it is saved, so a crash never loses data. Duplicates are possible, so storage is idempotent.
-- **Cooldown stored in the database.** It survives restarts and prevents alert floods during an outage.
-- **Notifier interface.** New channels (email, SMS) can be added without changing the alert logic.
+## Tests
+
+```
+cd processor-service
+./mvnw verify
+```
+
+Unit tests (JUnit, Mockito) cover the sliding window, rule engine, idempotent storage and alert cooldown. Integration tests use Testcontainers with a real Kafka and MySQL (Docker must be running). Coverage reports are in `target/site/jacoco`. [Add your real test count and coverage percentage.]
+
+## Deployment
+
+Deployed on an AWS EC2 instance with Docker Compose. nginx serves the React app and forwards `/alert-api` and `/processor-api` to the services, so only one port is exposed. Secrets come from a `.env` file that is not committed. [Live demo available on request.]
+
+![Running on AWS](docs/aws.png)
 
 ## Performance
-Measured on a laptop: AMD Ryzen 5 5500U with Radeon Graphics, 6 cores, 7 GB RAM, Docker limited to 3.5 GB, Java 21.0.13.1, Everything (Kafka, MySQL and all services) ran on the same machine.
 
-| Test | Result |
-|---|---|
-| Ingestion at 1,000 logs/s | p95 latency 120 ms, 0% errors |
-| Processor drain, 1 consumer | 350 logs/s |
-| Processor drain, 3 consumers | 600 logs/s |
-| Log-to-alert latency, 5 s rule interval | median 3.4 s, p95 5.6 s |
-| Log-to-alert latency, 1 s rule interval | median 1.6 s, p95 2.4 s |
-| Correctness under load | 20,000 logs sent, 20,000 stored, 0 duplicates |
+[Only add this section if you measured it. Use the table and machine description from Phase 9.]
 
-Tests: k6 scripts in `load-test/`.
+## Design decisions
+
+- **Partition key = service name:** one service's logs stay in order.
+- **Manual offset commits:** a crash never loses data, and idempotent storage handles the duplicates.
+- **Cooldown in the database:** it survives restarts and prevents alert floods.
+- **Notifier interface:** new channels (email, SMS) need no changes to the alert logic.
+- **Single EC2 instance with Compose** instead of ECS or Kubernetes, and a self-run Kafka instead of managed MSK, to keep the cost low. In production, I would use managed services, HTTPS and several instances.
