@@ -7,7 +7,7 @@ Real-time log monitoring and alerting platform built with Java, Spring Boot, Apa
 **Demo**
 https://github.com/user-attachments/assets/bb771eee-ea8d-4ffa-8914-9c08a151fbaf
 
-![Dashboard during an outage](docs/overview.png)
+![Dashboard during an outage](docs/Overview.png)
 
 ## What it does
 
