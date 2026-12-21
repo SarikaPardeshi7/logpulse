@@ -32,3 +32,6 @@ target/
 .project
 .settings/
 .metadata/
+
+.env
+*.pem
